@@ -13,6 +13,8 @@ namespace ColorPicker
         private MainControler _mainControler;
         private frmColorPicker _mainView;
 
+        private OptionControler _optionControler;
+
         private static string historyFile = "colors.json";
         private List<ColorPicked> history;
 
@@ -21,6 +23,7 @@ namespace ColorPicker
             _mainControler = mainControler;
             history = LoadHistory();
             _mainView = new frmColorPicker(this);
+            _optionControler = new OptionControler(_mainControler, this);
         }
 
         public Form MainView => _mainView;
@@ -35,6 +38,11 @@ namespace ColorPicker
                 (screenWorkingArea.Right - _mainView.Width) - 15,
                 (screenWorkingArea.Bottom - _mainView.Height) - 15
             );
+        }
+
+        public void ShowOptionView()
+        {
+            _optionControler.ShowOptionForm();
         }
 
         private static List<ColorPicked> LoadHistory()
@@ -58,6 +66,8 @@ namespace ColorPicker
 
         public void PickColor(Label lblColorHexa, Panel pnlColorShow)
         {
+            _optionControler.HideOptionForm();
+
             using (ColorPickerOverlayForm pickerOverlay = new ColorPickerOverlayForm())
             {
                 if (pickerOverlay.ShowDialog() == DialogResult.OK)

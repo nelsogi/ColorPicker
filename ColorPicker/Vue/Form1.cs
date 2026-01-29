@@ -49,6 +49,8 @@ namespace ColorPicker
             // Chargement initial via le contrôleur
             _formControler.LoadHistoryPanels(pnlShowHistory);
             _formControler.LoadLastPickedColor(lblColorHexa, pnlColorShow);
+
+
         }
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
@@ -118,7 +120,7 @@ namespace ColorPicker
 
         private void optionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-
+            _formControler.ShowOptionView();
         }
     }
 }

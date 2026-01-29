@@ -83,53 +83,56 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppContext.cs" />
-    <Compile Include="ColorInstancePanel.cs">
+    <Compile Include="Composants\ColorInstancePanel.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="ColorInstancePanel.Designer.cs">
+    <Compile Include="Composants\ColorInstancePanel.Designer.cs">
       <DependentUpon>ColorInstancePanel.cs</DependentUpon>
     </Compile>
-    <Compile Include="ColorPicked.cs" />
-    <Compile Include="ColorPickerOverlayForm.cs">
+    <Compile Include="Composants\HotkeyTextBox.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Model\ColorPicked.cs" />
+    <Compile Include="Vue\ColorPickerOverlayForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ColorPickerOverlayForm.Designer.cs">
+    <Compile Include="Vue\ColorPickerOverlayForm.Designer.cs">
       <DependentUpon>ColorPickerOverlayForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Form1.cs">
+    <Compile Include="Vue\Form1.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form1.Designer.cs">
+    <Compile Include="Vue\Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormControler.cs" />
-    <Compile Include="MainControler.cs" />
-    <Compile Include="OptionControler.cs" />
-    <Compile Include="OptionViewForm.cs">
+    <Compile Include="Controler\FormControler.cs" />
+    <Compile Include="Controler\MainControler.cs" />
+    <Compile Include="Controler\OptionControler.cs" />
+    <Compile Include="Vue\OptionViewForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="OptionViewForm.Designer.cs">
+    <Compile Include="Vue\OptionViewForm.Designer.cs">
       <DependentUpon>OptionViewForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="OverlayFormControler.cs" />
+    <Compile Include="Controler\OverlayFormControler.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <EmbeddedResource Include="ColorInstancePanel.resx">
+    <EmbeddedResource Include="Composants\ColorInstancePanel.resx">
       <DependentUpon>ColorInstancePanel.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="ColorPickerOverlayForm.resx">
+    <EmbeddedResource Include="Vue\ColorPickerOverlayForm.resx">
       <DependentUpon>ColorPickerOverlayForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form1.aa-DJ.resx">
+    <EmbeddedResource Include="Vue\Form1.aa-DJ.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form1.aa.resx">
+    <EmbeddedResource Include="Vue\Form1.aa.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Form1.resx">
+    <EmbeddedResource Include="Vue\Form1.resx">
       <DependentUpon>Form1.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="OptionViewForm.resx">
+    <EmbeddedResource Include="Vue\OptionViewForm.resx">
       <DependentUpon>OptionViewForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
@@ -157,13 +160,14 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="colorPickerIcon.ico" />
+    <Content Include="Img\colorPickerIcon.ico" />
     <None Include="Resources\ColorPickerLogo.png" />
     <None Include="Resources\options.png" />
     <None Include="Resources\minus-sign.png" />
     <None Include="Resources\colorPickerIcon.ico" />
     <None Include="Resources\colorPickerIcon.png" />
   </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

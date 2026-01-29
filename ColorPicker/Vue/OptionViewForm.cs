@@ -12,12 +12,16 @@ namespace ColorPicker
 {
     public partial class OptionViewForm : Form
     {
-        public OptionViewForm()
+        private OptionControler _optionControler;
+
+        public OptionViewForm(OptionControler optionControler)
         {
             InitializeComponent();
+            _optionControler = optionControler;
+
         }
 
-        private void btnOptions_Click(object sender, EventArgs e)
+        private void btnHide_Click(object sender, EventArgs e)
         {
             this.Hide();
         }
