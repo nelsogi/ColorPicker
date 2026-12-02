@@ -1,0 +1,110 @@
+# Crée automatiquement une release GitHub quand un tag vX.Y.Z est poussé :
+#   git tag v1.3.0 && git push origin v1.3.0
+# Lancement manuel (onglet Actions) : compile et publie les fichiers en artefacts, sans release.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if ($env:REF_TYPE -eq 'tag') {
+            $version = $env:REF_NAME -replace '^v', ''
+          } else {
+            $version = "0.0.0-dev.$env:RUN_NUMBER"
+          }
+
+          # "1.3.0-beta.1" -> "1.3.0" -> "1.3.0.0" (format numérique exigé par AssemblyVersion)
+          $numeric = ($version -split '-')[0]
+          if ($numeric -notmatch '^\d+(\.\d+){0,3}$') {
+            throw "Tag invalide '$env:REF_NAME' : format attendu vX.Y.Z (ex. v1.3.0)"
+          }
+          $parts = [System.Collections.Generic.List[string]]$numeric.Split('.')
+          while ($parts.Count -lt 4) { $parts.Add('0') }
+          $fileVersion = $parts -join '.'
+
+          "version=$version"         >> $env:GITHUB_OUTPUT
+          "file_version=$fileVersion" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $version (fichier $fileVersion)"
+
+      - name: Stamp version in AssemblyInfo
+        shell: pwsh
+        env:
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
+        run: |
+          $path = 'ColorPicker/Properties/AssemblyInfo.cs'
+          $content = Get-Content $path -Raw
+          $content = $content -replace 'AssemblyVersion\("[^"]*"\)', "AssemblyVersion(`"$env:FILE_VERSION`")"
+          $content = $content -replace 'AssemblyFileVersion\("[^"]*"\)', "AssemblyFileVersion(`"$env:FILE_VERSION`")"
+          Set-Content $path $content -NoNewline -Encoding utf8
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore ColorPicker/packages.config -PackagesDirectory packages
+
+      - name: Build (Release)
+        run: msbuild ColorPicker/ColorPicker.csproj /p:Configuration=Release /p:Platform=AnyCPU /m /v:minimal
+
+      - name: Create portable zip
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force dist, staging | Out-Null
+          Copy-Item ColorPicker/bin/Release/* staging -Recurse -Exclude *.pdb, *.xml
+          Compress-Archive -Path staging/* -DestinationPath "dist/ColorPicker-$env:VERSION-portable.zip"
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+          }
+          & $iscc "/DAppVersion=$env:VERSION" "/DFileVersion=$env:FILE_VERSION" installer/ColorPicker.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup a échoué ($LASTEXITCODE)" }
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ColorPicker-${{ steps.version.outputs.version }}
+          path: dist/*
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ColorPicker ${{ steps.version.outputs.version }}
+          files: dist/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // l'ensemble d'attributs suivant. Changez les valeurs de ces attributs pour modifier les informations
 // associées à un assembly.
 [assembly: AssemblyTitle("ColorPicker")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyDescription("Pipette de couleurs pour Windows")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Atlas Playbook v0.5.0")]
+[assembly: AssemblyCompany("Nelson Rossi")]
 [assembly: AssemblyProduct("ColorPicker")]
-[assembly: AssemblyCopyright("Copyright © Atlas Playbook v0.5.0 2025")]
+[assembly: AssemblyCopyright("Copyright © Nelson Rossi 2025")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -29,5 +29,5 @@ using System.Runtime.InteropServices;
 //      Numéro de build
 //      Révision
 //
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
