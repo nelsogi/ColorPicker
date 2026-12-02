@@ -1,9 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace ColorPicker
@@ -15,18 +13,25 @@ namespace ColorPicker
 
         private OptionControler _optionControler;
 
-        private static string historyFile = "colors.json";
-        private List<ColorPicked> history;
+        private ColorHistory _history;
 
         public FormControler(MainControler mainControler)
         {
             _mainControler = mainControler;
-            history = LoadHistory();
+            _history = ColorHistory.Load();
+            _history.Trim(Settings.MaxHistory);
             _mainView = new frmColorPicker(this);
             _optionControler = new OptionControler(_mainControler, this);
         }
 
         public Form MainView => _mainView;
+
+        public AppSettings Settings => _mainControler.Settings;
+
+        /// <summary>
+        /// Last picked color (null if the history is empty)
+        /// </summary>
+        public ColorPicked LastColor => _history.Last;
 
         public void ShowMainForm()
         {
@@ -45,48 +50,84 @@ namespace ColorPicker
             _optionControler.ShowOptionForm();
         }
 
-        private static List<ColorPicked> LoadHistory()
+        public void ShowNotification(string title, string text)
         {
-            if (!File.Exists(historyFile))
-            {
-                return new List<ColorPicked>();
-            }
-
-            string json = File.ReadAllText(historyFile);
-            var list = JsonSerializer.Deserialize<List<ColorPicked>>(json);
-            return list ?? new List<ColorPicked>();
+            _mainView.ShowBalloon(title, text);
         }
 
-        private static void SaveHistory(List<ColorPicked> history)
+        public void UpdateHotkeyHint()
         {
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(history, options);
-            File.WriteAllText(historyFile, json);
+            _mainView.SetHotkeyHint(HotkeyText.ToText(Settings.PickHotkey));
         }
 
-        public void PickColor(Label lblColorHexa, Panel pnlColorShow)
+        public void HideTrayIcon()
         {
+            _mainView.HideTrayIcon();
+        }
+
+        public void Quit()
+        {
+            _mainControler.Exit();
+        }
+
+        /// <summary>
+        /// Ask the main controler to start picking a color
+        /// </summary>
+        public void PickColor()
+        {
+            _mainControler.StartPick();
+        }
+
+        /// <summary>
+        /// Hide our windows before taking the screenshot
+        /// </summary>
+        public async Task PrepareForPick()
+        {
+            bool somethingVisible = _mainView.Visible || _optionControler.IsOptionFormVisible;
+
             _optionControler.HideOptionForm();
+            _mainView.Hide();
 
-            using (ColorPickerOverlayForm pickerOverlay = new ColorPickerOverlayForm())
+            if (somethingVisible)
             {
-                if (pickerOverlay.ShowDialog() == DialogResult.OK)
-                {
-                    Color selectedColor = pickerOverlay.SelectedColor;
-
-                    string hex = "#" + (selectedColor.ToArgb() & 0x00FFFFFF).ToString("X6");
-                    string rgb = $"{selectedColor.R}, {selectedColor.G}, {selectedColor.B}";
-
-                    ColorPicked colorPicked = new ColorPicked(hex, rgb);
-                    history.Add(colorPicked);
-                    SaveHistory(history);
-
-                    lblColorHexa.Text = hex;
-                    pnlColorShow.BackColor = ColorTranslator.FromHtml(hex);
-
-                    Clipboard.SetText(hex);
-                }
+                // Let Windows repaint the screen without our windows
+                await Task.Delay(200);
             }
+        }
+
+        public void OnColorPicked(Color color)
+        {
+            ColorPicked picked = ColorPicked.FromColor(color);
+
+            _history.Add(picked, Settings.MaxHistory);
+            _history.Save();
+
+            bool copied = CopyColor(picked);
+
+            _mainView.ShowWindow();
+            _mainView.RefreshCurrentColor();
+            if (copied)
+            {
+                _mainView.FlashCopied();
+            }
+        }
+
+        /// <summary>
+        /// Copy a color in the format chosen in the options
+        /// </summary>
+        public bool CopyColor(ColorPicked color)
+        {
+            if (color == null || !color.IsValid())
+            {
+                return false;
+            }
+
+            return ClipboardHelper.TrySetText(ColorFormatter.Format(color, Settings.CopyFormat));
+        }
+
+        public bool CopyLastColor()
+        {
+            return CopyColor(LastColor);
         }
 
         public void LoadHistoryPanels(FlowLayoutPanel pnlShowHistory)
@@ -94,23 +135,38 @@ namespace ColorPicker
             pnlShowHistory.AutoScroll = true;
             pnlShowHistory.WrapContents = true;
 
-            pnlShowHistory.Controls.Clear();
+            pnlShowHistory.SuspendLayout();
 
-            foreach (var color in history.AsEnumerable().Reverse())
+            // Controls.Clear() does not dispose the controls: do it to avoid leaking handles
+            List<Control> oldPanels = pnlShowHistory.Controls.Cast<Control>().ToList();
+            pnlShowHistory.Controls.Clear();
+            foreach (Control old in oldPanels)
             {
-                ColorInstancePanel colorPanel = new ColorInstancePanel(color.Rgb, color.Hex);
+                old.Dispose();
+            }
+
+            foreach (var color in _history.Items.Reverse())
+            {
+                ColorInstancePanel colorPanel = new ColorInstancePanel(color, c => CopyColor(c));
                 pnlShowHistory.Controls.Add(colorPanel);
             }
+
+            pnlShowHistory.ResumeLayout();
         }
 
-        public void LoadLastPickedColor(Label lblColorHexa, Panel pnlColorShow)
+        public void ApplyHistoryLimit()
         {
-            if (history != null && history.Count > 0)
-            {
-                ColorPicked last = history[history.Count - 1];
-                lblColorHexa.Text = last.Hex;
-                pnlColorShow.BackColor = ColorTranslator.FromHtml(last.Hex);
-            }
+            _history.Trim(Settings.MaxHistory);
+            _history.Save();
+            _mainView.RefreshHistory();
+        }
+
+        public void ClearHistory()
+        {
+            _history.Clear();
+            _history.Save();
+            _mainView.RefreshHistory();
+            _mainView.RefreshCurrentColor();
         }
     }
 }

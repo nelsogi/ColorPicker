@@ -89,10 +89,19 @@
     <Compile Include="Composants\ColorInstancePanel.Designer.cs">
       <DependentUpon>ColorInstancePanel.cs</DependentUpon>
     </Compile>
-    <Compile Include="Composants\HotkeyTextBox.cs">
+    <Compile Include="Composants\HotkeyButton.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Model\AppSettings.cs" />
+    <Compile Include="Model\ColorFormatter.cs" />
+    <Compile Include="Model\ColorHistory.cs" />
     <Compile Include="Model\ColorPicked.cs" />
+    <Compile Include="Utils\AppPaths.cs" />
+    <Compile Include="Utils\ClipboardHelper.cs" />
+    <Compile Include="Utils\DpiScope.cs" />
+    <Compile Include="Utils\GlobalHotkey.cs" />
+    <Compile Include="Utils\HotkeyText.cs" />
+    <Compile Include="Utils\JsonStore.cs" />
     <Compile Include="Vue\ColorPickerOverlayForm.cs">
       <SubType>Form</SubType>
     </Compile>

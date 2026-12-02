@@ -24,7 +24,12 @@ namespace ColorPicker
         );
         #endregion
 
+        private const string NoColorText = "#------";
+
         private FormControler _formControler;
+
+        // Incremented at each copy so only the last one hides the "Color Copied!" label
+        private int _copiedFlashId;
 
         public frmColorPicker(FormControler formControler)
         {
@@ -47,39 +52,111 @@ namespace ColorPicker
             pnlHistory.Location = new Point(10, 93);
 
             // Chargement initial via le contrôleur
-            _formControler.LoadHistoryPanels(pnlShowHistory);
-            _formControler.LoadLastPickedColor(lblColorHexa, pnlColorShow);
-
-
+            RefreshHistory();
+            RefreshCurrentColor();
         }
 
-        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
-        {
-            this.Hide();
-            notifyIcon.Visible = true;
-        }
+        #region Methods called by the controler
 
-        private void quitAppToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            Application.Exit();
-        }
-
-        private void pickColorToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            _formControler.PickColor(lblColorHexa, pnlColorShow);
-        }
-
-        private void btnPickColor_Click(object sender, EventArgs e)
-        {
-            _formControler.PickColor(lblColorHexa, pnlColorShow);
-        }
-
-        private void notifyIcon_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Show the window from the tray
+        /// </summary>
+        public void ShowWindow()
         {
             this.Visible = true;
             this.WindowState = FormWindowState.Normal;
             this.Activate();
+            RefreshHistory();
+        }
+
+        /// <summary>
+        /// Display the last picked color (or an empty state)
+        /// </summary>
+        public void RefreshCurrentColor()
+        {
+            ColorPicked last = _formControler.LastColor;
+            if (last != null && last.IsValid())
+            {
+                lblColorHexa.Text = last.Hex;
+                pnlColorShow.BackColor = last.ToColor();
+            }
+            else
+            {
+                lblColorHexa.Text = NoColorText;
+                pnlColorShow.BackColor = SystemColors.ControlLight;
+            }
+        }
+
+        public void RefreshHistory()
+        {
             _formControler.LoadHistoryPanels(pnlShowHistory);
+        }
+
+        /// <summary>
+        /// Show "Color Copied!" for 2 seconds
+        /// </summary>
+        public async void FlashCopied()
+        {
+            int id = ++_copiedFlashId;
+            lblColorCopied.Visible = true;
+            await Task.Delay(2000);
+            if (id == _copiedFlashId && !IsDisposed)
+            {
+                lblColorCopied.Visible = false;
+            }
+        }
+
+        /// <summary>
+        /// Display the current shortcut in the tooltip of the pick button and of the tray icon
+        /// </summary>
+        public void SetHotkeyHint(string hotkeyText)
+        {
+            optionTip.SetToolTip(btnPickColor, "Raccourci : " + hotkeyText);
+
+            string trayText = "ColorPicker (" + hotkeyText + ")";
+            notifyIcon.Text = trayText.Length > 63 ? "ColorPicker" : trayText; // Windows limit: 63 characters
+        }
+
+        public void ShowBalloon(string title, string text)
+        {
+            notifyIcon.ShowBalloonTip(5000, title, text, ToolTipIcon.Warning);
+        }
+
+        public void HideTrayIcon()
+        {
+            notifyIcon.Visible = false;
+        }
+
+        #endregion
+
+        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            // Alt+F4 must not destroy the window (the application keeps running in the tray)
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                this.Hide();
+            }
+        }
+
+        private void quitAppToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            _formControler.Quit();
+        }
+
+        private void pickColorToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            _formControler.PickColor();
+        }
+
+        private void btnPickColor_Click(object sender, EventArgs e)
+        {
+            _formControler.PickColor();
+        }
+
+        private void notifyIcon_Click(object sender, EventArgs e)
+        {
+            ShowWindow();
         }
 
         private void frmColorPicker_Deactivate(object sender, EventArgs e)
@@ -92,28 +169,27 @@ namespace ColorPicker
             ContextMenuOptions.Show(btnOptions, new Point(0, -ContextMenuOptions.Height));
         }
 
-        private async void placeColor_Click(object sender, EventArgs e)
+        private void placeColor_Click(object sender, EventArgs e)
         {
-            if (pnlColorShow.BackColor != SystemColors.ControlLight)
+            if (_formControler.CopyLastColor())
             {
-                Clipboard.SetText(lblColorHexa.Text);
-
-                lblColorCopied.Visible = true;
-                await Task.Delay(2000);
-                lblColorCopied.Visible = false;
+                FlashCopied();
             }
         }
 
         private void historyToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            _formControler.LoadHistoryPanels(pnlShowHistory);
-            pnlHistory.Visible = !pnlHistory.Visible;
-            pnlMain.Visible = !pnlHistory.Visible;
+            ToggleHistory();
         }
 
         private void btnReturn_Click(object sender, EventArgs e)
         {
-            _formControler.LoadHistoryPanels(pnlShowHistory);
+            ToggleHistory();
+        }
+
+        private void ToggleHistory()
+        {
+            RefreshHistory();
             pnlHistory.Visible = !pnlHistory.Visible;
             pnlMain.Visible = !pnlHistory.Visible;
         }

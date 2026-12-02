@@ -52,6 +52,11 @@ Outil desktop pour Windows permettant de sélectionner n’importe quelle couleu
 | Interface ergonomique                 | ✔️          | Simple et adaptée à Windows                              |
 | Compatible Windows 7/10/11            | ✔️          | Fonctionne sur toutes les versions majeures              |
 | Léger et rapide                       | ✔️          | Exécutable optimisé                                      |
+| Raccourci clavier global              | ✔️          | Lance la pipette depuis n'importe où (Ctrl + Alt + P par défaut, configurable) |
+| Loupe de précision                    | ✔️          | Zoom sur les pixels autour du curseur avec aperçu de la couleur |
+| Multi-écrans                          | ✔️          | Sélection possible sur tous les écrans, y compris avec mise à l'échelle (125 %, 150 %…) |
+| Formats HEX / RGB / HSL               | ✔️          | Format copié au choix dans les options                   |
+| Historique sans doublons              | ✔️          | Taille configurable, peut être vidé depuis les options   |
 
 
 ---
@@ -89,6 +94,24 @@ bash
 3. Cliquez pour ouvrir la pipette et sélectionnez une couleur n’importe où sur l’écran
     
 4. Le code couleur (HEX/RGB) est affiché et copié dans le presse-papiers
+
+### Raccourcis dans la pipette
+
+| Action | Touche |
+|---|---|
+| Ouvrir la pipette | `Ctrl + Alt + P` (modifiable dans *Options*) |
+| Prélever la couleur | Clic gauche, `Entrée` ou `Espace` |
+| Déplacer le curseur d'un pixel | Flèches (`Shift` + flèches = 10 pixels) |
+| Annuler | `Échap` ou clic droit |
+
+### Options
+
+- **Raccourci pipette** : cliquez sur le bouton puis tapez la combinaison (`Retour arrière` pour désactiver)
+- **Format copié** : HEX (`#FF8800`), RGB (`rgb(255, 136, 0)`) ou HSL (`hsl(32, 100%, 50%)`)
+- **Couleurs dans l'historique** : nombre maximum de couleurs conservées
+- **Vider l'historique**
+
+Les données (historique et options) sont enregistrées dans `%AppData%\ColorPicker`.
     
 
 ---
@@ -117,4 +140,4 @@ Développé par [Nelsogi](https://github.com/nelsogi).
 
 ## Licence
 
-Ce projet est sous licence MIT — voir le fichier [LICENSE](https://www.perplexity.ai/search/LICENSE).
+Ce projet est sous licence MIT — voir le fichier [LICENSE](LICENSE).

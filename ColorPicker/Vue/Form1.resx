@@ -419,31 +419,31 @@
     <value>125, 17</value>
   </metadata>
   <data name="pickColorToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>126, 22</value>
   </data>
   <data name="pickColorToolStripMenuItem.Text" xml:space="preserve">
     <value>Pick color</value>
   </data>
   <data name="historyToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>126, 22</value>
   </data>
   <data name="historyToolStripMenuItem.Text" xml:space="preserve">
     <value>History</value>
   </data>
   <data name="optionsToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>126, 22</value>
   </data>
   <data name="optionsToolStripMenuItem.Text" xml:space="preserve">
     <value>Options</value>
   </data>
   <data name="quitAppToolStripMenuItem.Size" type="System.Drawing.Size, System.Drawing">
-    <value>180, 22</value>
+    <value>126, 22</value>
   </data>
   <data name="quitAppToolStripMenuItem.Text" xml:space="preserve">
     <value>Quit</value>
   </data>
   <data name="ContextMenuOptions.Size" type="System.Drawing.Size, System.Drawing">
-    <value>181, 114</value>
+    <value>127, 92</value>
   </data>
   <data name="ContextMenuOptions.Text" xml:space="preserve">
     <value>Options</value>
@@ -632,7 +632,7 @@
     <value>$this</value>
   </data>
   <data name="&gt;&gt;pnlTitleBar.ZOrder" xml:space="preserve">
-    <value>4</value>
+    <value>3</value>
   </data>
   <data name="lblColorCopied.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
@@ -818,7 +818,7 @@
     <value>$this</value>
   </data>
   <data name="&gt;&gt;pnlMain.ZOrder" xml:space="preserve">
-    <value>2</value>
+    <value>1</value>
   </data>
   <data name="label3.AutoSize" type="System.Boolean, mscorlib">
     <value>True</value>
@@ -947,12 +947,12 @@
     <value>$this</value>
   </data>
   <data name="&gt;&gt;pnlHistory.ZOrder" xml:space="preserve">
-    <value>1</value>
+    <value>0</value>
   </data>
   <data name="pictureBox1.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAB88AAAFNCAYAAACOtS67AAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAL
-        DQAACw0B7QfALAAA/7JJREFUeF7s/Qd4lmW67g+PSnHW3rP2f+3lWmtGRTqhW2ghgST0mhDA3kZHxQqo
+        DAAACwwBP0AiyAAA/7JJREFUeF7s/Qd4lmW67g+PSnHW3rP2f+3lWmtGRTqhW2ghgST0mhDA3kZHxQqo
         qCiWQaWlBwKoWLB3VEoIHdLr20t67yHJ+77pOOv/nd9xXff9JDF7fd9ua0Z0rt9xXMd9P0+ivhGdtWZ+
         nOf1m98IgiAIgiAIgiAIgvCLo77e5ldbbwqpqctZW1ub9UBtnZ7ajPU19embqmtTt9bUpuyorU/dWleX
         HFNbl7q1vjF9U9PFvCUD/1yCIAiCIAiCIAiCIAiCIAiCIAiCIAiC8Iuitj5nbXn1sYrisg9RULobBaWR
@@ -8541,7 +8541,7 @@
     <value>$this</value>
   </data>
   <data name="&gt;&gt;pictureBox1.ZOrder" xml:space="preserve">
-    <value>3</value>
+    <value>2</value>
   </data>
   <metadata name="$this.Localizable" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
     <value>True</value>
@@ -8869,6 +8869,12 @@
   <data name="&gt;&gt;historyToolStripMenuItem.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
+  <data name="&gt;&gt;optionsToolStripMenuItem.Name" xml:space="preserve">
+    <value>optionsToolStripMenuItem</value>
+  </data>
+  <data name="&gt;&gt;optionsToolStripMenuItem.Type" xml:space="preserve">
+    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
   <data name="&gt;&gt;quitAppToolStripMenuItem.Name" xml:space="preserve">
     <value>quitAppToolStripMenuItem</value>
   </data>
@@ -8880,12 +8886,6 @@
   </data>
   <data name="&gt;&gt;optionTip.Type" xml:space="preserve">
     <value>System.Windows.Forms.ToolTip, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </data>
-  <data name="&gt;&gt;optionsToolStripMenuItem.Name" xml:space="preserve">
-    <value>optionsToolStripMenuItem</value>
-  </data>
-  <data name="&gt;&gt;optionsToolStripMenuItem.Type" xml:space="preserve">
-    <value>System.Windows.Forms.ToolStripMenuItem, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="&gt;&gt;$this.Name" xml:space="preserve">
     <value>frmColorPicker</value>

@@ -34,6 +34,7 @@
             this.ContextMenuOptions = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.pickColorToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.historyToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.optionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.quitAppToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.pnlTitleBar = new System.Windows.Forms.Panel();
             this.btnOptions = new System.Windows.Forms.Button();
@@ -53,7 +54,6 @@
             this.pnlShowHistory = new System.Windows.Forms.FlowLayoutPanel();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.optionTip = new System.Windows.Forms.ToolTip(this.components);
-            this.optionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.ContextMenuOptions.SuspendLayout();
             this.pnlTitleBar.SuspendLayout();
             this.pnlMain.SuspendLayout();
@@ -91,6 +91,12 @@
             this.historyToolStripMenuItem.Name = "historyToolStripMenuItem";
             resources.ApplyResources(this.historyToolStripMenuItem, "historyToolStripMenuItem");
             this.historyToolStripMenuItem.Click += new System.EventHandler(this.historyToolStripMenuItem_Click);
+            // 
+            // optionsToolStripMenuItem
+            // 
+            this.optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
+            resources.ApplyResources(this.optionsToolStripMenuItem, "optionsToolStripMenuItem");
+            this.optionsToolStripMenuItem.Click += new System.EventHandler(this.optionsToolStripMenuItem_Click);
             // 
             // quitAppToolStripMenuItem
             // 
@@ -216,12 +222,6 @@
             resources.ApplyResources(this.pictureBox1, "pictureBox1");
             this.pictureBox1.Name = "pictureBox1";
             this.pictureBox1.TabStop = false;
-            // 
-            // optionsToolStripMenuItem
-            // 
-            this.optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
-            resources.ApplyResources(this.optionsToolStripMenuItem, "optionsToolStripMenuItem");
-            this.optionsToolStripMenuItem.Click += new System.EventHandler(this.optionsToolStripMenuItem_Click);
             // 
             // frmColorPicker
             // 
