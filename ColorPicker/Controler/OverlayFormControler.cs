@@ -4,6 +4,16 @@ using System.Windows.Forms;
 
 namespace ColorPicker
 {
+    /// <summary>
+    /// Result of a pick: the color (null if cancelled) and the magnifier settings at closing
+    /// </summary>
+    public class PickResult
+    {
+        public Color? Color { get; set; }
+        public int PixelSize { get; set; }
+        public int SampleSize { get; set; }
+    }
+
     public class OverlayFormControler
     {
         private MainControler _mainControler;
@@ -14,10 +24,9 @@ namespace ColorPicker
         }
 
         /// <summary>
-        /// Freeze all the screens, show the overlay with the magnifier and
-        /// return the selected color (null if cancelled)
+        /// Freeze all the screens, show the overlay with the magnifier and return the selected color
         /// </summary>
-        public Color? PickColor()
+        public PickResult PickColor(CopyFormat format, int pixelSize, int sampleSize)
         {
             using (DpiScope.EnterPerMonitorAware())
             {
@@ -25,14 +34,15 @@ namespace ColorPicker
                 Rectangle virtualScreen = SystemInformation.VirtualScreen;
 
                 using (Bitmap screenshot = CaptureScreen(virtualScreen))
-                using (var overlay = new ColorPickerOverlayForm(screenshot, virtualScreen))
+                using (var overlay = new ColorPickerOverlayForm(screenshot, virtualScreen, format, pixelSize, sampleSize))
                 {
-                    if (overlay.ShowDialog() == DialogResult.OK)
+                    bool picked = overlay.ShowDialog() == DialogResult.OK;
+                    return new PickResult
                     {
-                        return overlay.SelectedColor;
-                    }
-
-                    return null;
+                        Color = picked ? overlay.SelectedColor : (Color?)null,
+                        PixelSize = overlay.PixelSize,
+                        SampleSize = overlay.SampleSize
+                    };
                 }
             }
         }

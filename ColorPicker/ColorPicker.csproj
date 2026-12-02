@@ -83,15 +83,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppContext.cs" />
-    <Compile Include="Composants\ColorInstancePanel.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Composants\ColorInstancePanel.Designer.cs">
-      <DependentUpon>ColorInstancePanel.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Composants\HotkeyButton.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
+    <Compile Include="Composants\HotkeyButton.cs" />
     <Compile Include="Model\AppSettings.cs" />
     <Compile Include="Model\ColorFormatter.cs" />
     <Compile Include="Model\ColorHistory.cs" />
@@ -108,41 +100,33 @@
     <Compile Include="Vue\ColorPickerOverlayForm.Designer.cs">
       <DependentUpon>ColorPickerOverlayForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Vue\Form1.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Vue\Form1.Designer.cs">
-      <DependentUpon>Form1.cs</DependentUpon>
-    </Compile>
     <Compile Include="Controler\FormControler.cs" />
     <Compile Include="Controler\MainControler.cs" />
     <Compile Include="Controler\OptionControler.cs" />
-    <Compile Include="Vue\OptionViewForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Vue\OptionViewForm.Designer.cs">
-      <DependentUpon>OptionViewForm.cs</DependentUpon>
-    </Compile>
     <Compile Include="Controler\OverlayFormControler.cs" />
+    <Compile Include="Composants\ColorSwatch.cs" />
+    <Compile Include="Composants\ModernButton.cs" />
+    <Compile Include="Composants\ThemedComboBox.cs" />
+    <Compile Include="Model\ColorMath.cs" />
+    <Compile Include="Model\Favorites.cs" />
+    <Compile Include="Utils\NativeMethods.cs" />
+    <Compile Include="Utils\StartupManager.cs" />
+    <Compile Include="Utils\UpdateChecker.cs" />
+    <Compile Include="Vue\Theme.cs" />
+    <Compile Include="Vue\ThemedWindow.cs" />
+    <Compile Include="Vue\MainForm.cs" />
+    <Compile Include="Vue\OptionsForm.cs" />
+    <Compile Include="Vue\InputDialog.cs" />
+    <Compile Include="Vue\TrayIcon.cs" />
+    <Compile Include="Vue\Pages\PageBase.cs" />
+    <Compile Include="Vue\Pages\ColorPage.cs" />
+    <Compile Include="Vue\Pages\HistoryPage.cs" />
+    <Compile Include="Vue\Pages\FavoritesPage.cs" />
+    <Compile Include="Vue\Pages\ToolsPage.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <EmbeddedResource Include="Composants\ColorInstancePanel.resx">
-      <DependentUpon>ColorInstancePanel.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="Vue\ColorPickerOverlayForm.resx">
       <DependentUpon>ColorPickerOverlayForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Vue\Form1.aa-DJ.resx">
-      <DependentUpon>Form1.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Vue\Form1.aa.resx">
-      <DependentUpon>Form1.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Vue\Form1.resx">
-      <DependentUpon>Form1.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Vue\OptionViewForm.resx">
-      <DependentUpon>OptionViewForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

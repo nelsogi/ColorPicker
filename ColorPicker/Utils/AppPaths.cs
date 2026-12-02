@@ -15,6 +15,8 @@ namespace ColorPicker
 
         public static string HistoryFile { get; } = Path.Combine(DataFolder, "colors.json");
 
+        public static string FavoritesFile { get; } = Path.Combine(DataFolder, "favorites.json");
+
         public static string SettingsFile { get; } = Path.Combine(DataFolder, "settings.json");
     }
 }

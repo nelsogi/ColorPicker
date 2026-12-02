@@ -1,74 +1,154 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
-using System.Linq;
+using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace ColorPicker
 {
+    public enum ExportKind
+    {
+        Css,
+        Json
+    }
+
+    /// <summary>
+    /// Controler of the main window, the tray icon, the history and the favorites
+    /// </summary>
     public class FormControler
     {
         private MainControler _mainControler;
-        private frmColorPicker _mainView;
-
+        private MainForm _mainView;
+        private TrayIcon _trayIcon;
         private OptionControler _optionControler;
 
         private ColorHistory _history;
+        private FavoriteStore _favorites;
+
+        private UpdateInfo _pendingUpdate;
 
         public FormControler(MainControler mainControler)
         {
             _mainControler = mainControler;
+
             _history = ColorHistory.Load();
             _history.Trim(Settings.MaxHistory);
-            _mainView = new frmColorPicker(this);
-            _optionControler = new OptionControler(_mainControler, this);
-        }
+            _favorites = FavoriteStore.Load();
 
-        public Form MainView => _mainView;
+            _mainView = new MainForm(this);
+            _optionControler = new OptionControler(_mainControler, this);
+
+            _trayIcon = new TrayIcon();
+            _trayIcon.PickRequested += (s, e) => PickColor();
+            _trayIcon.OpenRequested += (s, page) => _mainView.ShowWindow(page);
+            _trayIcon.OptionsRequested += (s, e) => ShowOptions();
+            _trayIcon.QuitRequested += (s, e) => _mainControler.Exit();
+            _trayIcon.BalloonClicked += (s, e) =>
+            {
+                if (_pendingUpdate != null)
+                {
+                    OpenUrl(_pendingUpdate.Url);
+                }
+            };
+        }
 
         public AppSettings Settings => _mainControler.Settings;
 
+        #region Data for the views
+
         /// <summary>
-        /// Last picked color (null if the history is empty)
+        /// Current color = last color of the history (null if empty)
         /// </summary>
-        public ColorPicked LastColor => _history.Last;
+        public ColorPicked CurrentColor => _history.Last;
 
-        public void ShowMainForm()
+        public IReadOnlyList<ColorPicked> HistoryItems => _history.Items;
+
+        public int HistoryRevision => _history.Revision;
+
+        public IReadOnlyList<FavoriteColor> FavoriteItems => _favorites.Items;
+
+        public int FavoritesRevision => _favorites.Revision;
+
+        /// <summary>
+        /// Text of the global shortcut, null if none
+        /// </summary>
+        public string HotkeyText => Settings.PickHotkey == Keys.None ? null : ColorPicker.HotkeyText.ToText(Settings.PickHotkey);
+
+        public bool IsFavorite(ColorPicked color)
         {
-            _mainView.WindowState = FormWindowState.Minimized;
-            _mainView.ShowInTaskbar = false;
-
-            var screenWorkingArea = Screen.PrimaryScreen.WorkingArea;
-            _mainView.Location = new Point(
-                (screenWorkingArea.Right - _mainView.Width) - 15,
-                (screenWorkingArea.Bottom - _mainView.Height) - 15
-            );
+            return color != null && _favorites.Contains(color.Hex);
         }
 
-        public void ShowOptionView()
+        #endregion
+
+        #region Windows
+
+        public void ShowOptions()
         {
+            _mainView.Hide();
             _optionControler.ShowOptionForm();
         }
 
-        public void ShowNotification(string title, string text)
+        public void ShowNotification(string title, string text, ToolTipIcon icon)
         {
-            _mainView.ShowBalloon(title, text);
+            _trayIcon.ShowBalloon(title, text, icon);
         }
 
         public void UpdateHotkeyHint()
         {
-            _mainView.SetHotkeyHint(HotkeyText.ToText(Settings.PickHotkey));
+            _trayIcon.SetHotkeyText(HotkeyText);
+            _mainView.RefreshAll();
         }
 
-        public void HideTrayIcon()
+        public void ShowUpdate(UpdateInfo update, bool notify)
         {
-            _mainView.HideTrayIcon();
+            _pendingUpdate = update;
+            _mainView.ShowUpdate(update);
+
+            if (notify)
+            {
+                ShowNotification(
+                    "Mise à jour disponible",
+                    $"ColorPicker {update.DisplayVersion} est disponible. Cliquez ici pour le télécharger.",
+                    ToolTipIcon.Info);
+            }
         }
 
-        public void Quit()
+        public void HideUpdate()
         {
-            _mainControler.Exit();
+            _pendingUpdate = null;
+            _mainView.HideUpdate();
         }
+
+        public void OpenUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url))
+            {
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is Win32Exception || ex is FileNotFoundException)
+            {
+                _mainView.ShowStatus("Impossible d'ouvrir le navigateur.", isError: true);
+            }
+        }
+
+        public void Shutdown()
+        {
+            _trayIcon.Dispose();
+        }
+
+        #endregion
+
+        #region Picking
 
         /// <summary>
         /// Ask the main controler to start picking a color
@@ -102,71 +182,222 @@ namespace ColorPicker
             _history.Add(picked, Settings.MaxHistory);
             _history.Save();
 
-            bool copied = CopyColor(picked);
-
-            _mainView.ShowWindow();
-            _mainView.RefreshCurrentColor();
-            if (copied)
-            {
-                _mainView.FlashCopied();
-            }
+            _mainView.ShowWindow(MainPage.Color);
+            CopyColor(picked);
         }
 
+        #endregion
+
+        #region Copy
+
         /// <summary>
-        /// Copy a color in the format chosen in the options
+        /// Copy a color (in the format chosen in the options by default)
         /// </summary>
-        public bool CopyColor(ColorPicked color)
+        public bool CopyColor(ColorPicked color, CopyFormat? format = null)
         {
             if (color == null || !color.IsValid())
             {
                 return false;
             }
 
-            return ClipboardHelper.TrySetText(ColorFormatter.Format(color, Settings.CopyFormat));
-        }
+            CopyFormat f = format ?? Settings.CopyFormat;
+            string text = ColorFormatter.Format(color, f);
 
-        public bool CopyLastColor()
-        {
-            return CopyColor(LastColor);
-        }
-
-        public void LoadHistoryPanels(FlowLayoutPanel pnlShowHistory)
-        {
-            pnlShowHistory.AutoScroll = true;
-            pnlShowHistory.WrapContents = true;
-
-            pnlShowHistory.SuspendLayout();
-
-            // Controls.Clear() does not dispose the controls: do it to avoid leaking handles
-            List<Control> oldPanels = pnlShowHistory.Controls.Cast<Control>().ToList();
-            pnlShowHistory.Controls.Clear();
-            foreach (Control old in oldPanels)
+            if (ClipboardHelper.TrySetText(text))
             {
-                old.Dispose();
+                _mainView.ShowStatus(ColorFormatter.Name(f) + " copié : " + text);
+                return true;
             }
 
-            foreach (var color in _history.Items.Reverse())
+            _mainView.ShowStatus("Impossible d'accéder au presse-papiers.", isError: true);
+            return false;
+        }
+
+        #endregion
+
+        #region History
+
+        /// <summary>
+        /// Make a color the current one (it moves to the top of the history)
+        /// </summary>
+        public void UseColor(ColorPicked color)
+        {
+            if (color == null || !color.IsValid())
             {
-                ColorInstancePanel colorPanel = new ColorInstancePanel(color, c => CopyColor(c));
-                pnlShowHistory.Controls.Add(colorPanel);
+                return;
             }
 
-            pnlShowHistory.ResumeLayout();
+            _history.Add(ColorPicked.FromColor(color.ToColor()), Settings.MaxHistory);
+            _history.Save();
+            _mainView.ShowPage(MainPage.Color);
+            _mainView.RefreshAll();
+            _mainView.ShowStatus("Couleur actuelle : " + color.Hex);
+        }
+
+        public void RemoveFromHistory(ColorPicked color)
+        {
+            if (color == null)
+            {
+                return;
+            }
+
+            _history.Remove(color.Hex);
+            _history.Save();
+            _mainView.RefreshAll();
         }
 
         public void ApplyHistoryLimit()
         {
             _history.Trim(Settings.MaxHistory);
             _history.Save();
-            _mainView.RefreshHistory();
+            _mainView.RefreshAll();
         }
 
-        public void ClearHistory()
+        /// <summary>
+        /// Clear the history after confirmation
+        /// </summary>
+        public void ClearHistory(IWin32Window owner = null)
         {
-            _history.Clear();
-            _history.Save();
-            _mainView.RefreshHistory();
-            _mainView.RefreshCurrentColor();
+            if (_history.Items.Count == 0)
+            {
+                return;
+            }
+
+            DialogResult answer;
+            using (_mainView.KeepOpen())
+            {
+                answer = MessageBox.Show(
+                    owner ?? _mainView,
+                    "Supprimer les " + _history.Items.Count + " couleurs de l'historique ?\nLes favoris sont conservés.",
+                    "Vider l'historique",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+            }
+
+            if (answer == DialogResult.Yes)
+            {
+                _history.Clear();
+                _history.Save();
+                _mainView.RefreshAll();
+                _mainView.ShowStatus("Historique vidé.");
+            }
         }
+
+        #endregion
+
+        #region Favorites
+
+        public void ToggleFavorite(ColorPicked color)
+        {
+            if (color == null || !color.IsValid())
+            {
+                return;
+            }
+
+            if (_favorites.Contains(color.Hex))
+            {
+                _favorites.Remove(color.Hex);
+                _mainView.ShowStatus(color.Hex + " retiré des favoris.");
+            }
+            else
+            {
+                _favorites.Add(color.Hex);
+                _mainView.ShowStatus(color.Hex + " ajouté aux favoris.");
+            }
+
+            _favorites.Save();
+            _mainView.RefreshAll();
+        }
+
+        public void RemoveFavorite(FavoriteColor favorite)
+        {
+            if (favorite == null)
+            {
+                return;
+            }
+
+            _favorites.Remove(favorite.Hex);
+            _favorites.Save();
+            _mainView.RefreshAll();
+            _mainView.ShowStatus(favorite.DisplayName + " retiré des favoris.");
+        }
+
+        public void RenameFavorite(FavoriteColor favorite)
+        {
+            if (favorite == null)
+            {
+                return;
+            }
+
+            string name;
+            using (_mainView.KeepOpen())
+            {
+                name = InputDialog.Ask(_mainView, "Renommer", "Nom de la couleur " + favorite.Hex + " :", favorite.Name);
+            }
+
+            if (name != null)
+            {
+                _favorites.Rename(favorite.Hex, name);
+                _favorites.Save();
+                _mainView.RefreshAll();
+            }
+
+            _mainView.Activate();
+        }
+
+        /// <summary>
+        /// Copy the palette to the clipboard or save it to a file
+        /// </summary>
+        public void ExportFavorites(ExportKind kind, bool toFile)
+        {
+            if (_favorites.Items.Count == 0)
+            {
+                return;
+            }
+
+            string content = kind == ExportKind.Css ? _favorites.ToCss() : _favorites.ToJson();
+
+            if (!toFile)
+            {
+                if (ClipboardHelper.TrySetText(content))
+                {
+                    _mainView.ShowStatus(kind == ExportKind.Css ? "Variables CSS copiées." : "JSON copié.");
+                }
+                else
+                {
+                    _mainView.ShowStatus("Impossible d'accéder au presse-papiers.", isError: true);
+                }
+                return;
+            }
+
+            using (_mainView.KeepOpen())
+            using (var dialog = new SaveFileDialog
+            {
+                Title = "Exporter la palette",
+                FileName = kind == ExportKind.Css ? "palette.css" : "palette.json",
+                Filter = kind == ExportKind.Css ? "Feuille de style (*.css)|*.css" : "JSON (*.json)|*.json",
+                OverwritePrompt = true
+            })
+            {
+                if (dialog.ShowDialog(_mainView) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                try
+                {
+                    File.WriteAllText(dialog.FileName, content, new UTF8Encoding(false));
+                    _mainView.ShowStatus("Palette enregistrée : " + Path.GetFileName(dialog.FileName));
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    _mainView.ShowStatus("Impossible d'enregistrer le fichier.", isError: true);
+                }
+            }
+
+            _mainView.Activate();
+        }
+
+        #endregion
     }
 }

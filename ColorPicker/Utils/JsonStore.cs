@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace ColorPicker
@@ -10,7 +11,11 @@ namespace ColorPicker
     /// </summary>
     public static class JsonStore
     {
-        private static readonly JsonSerializerOptions Options = new JsonSerializerOptions { WriteIndented = true };
+        private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping // keep accents readable in the files
+        };
 
         /// <summary>
         /// Load a file. Return null if it does not exist or cannot be read.

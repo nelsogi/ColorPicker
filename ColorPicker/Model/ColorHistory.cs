@@ -29,6 +29,11 @@ namespace ColorPicker
         /// </summary>
         public ColorPicked Last => _items.Count > 0 ? _items[_items.Count - 1] : null;
 
+        /// <summary>
+        /// Incremented at each change (lets the views know when to rebuild)
+        /// </summary>
+        public int Revision { get; private set; }
+
         public static ColorHistory Load()
         {
             MigrateLegacyFile();
@@ -50,6 +55,18 @@ namespace ColorPicker
             _items.RemoveAll(c => SameColor(c, color));
             _items.Add(color);
             Trim(maxSize);
+            Revision++;
+        }
+
+        /// <summary>
+        /// Remove one color from the history
+        /// </summary>
+        public void Remove(string hex)
+        {
+            if (_items.RemoveAll(c => string.Equals(c.Hex, hex, StringComparison.OrdinalIgnoreCase)) > 0)
+            {
+                Revision++;
+            }
         }
 
         /// <summary>
@@ -61,12 +78,14 @@ namespace ColorPicker
             if (_items.Count > maxSize)
             {
                 _items.RemoveRange(0, _items.Count - maxSize);
+                Revision++;
             }
         }
 
         public void Clear()
         {
             _items.Clear();
+            Revision++;
         }
 
         private static bool SameColor(ColorPicked a, ColorPicked b)

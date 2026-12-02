@@ -10,11 +10,12 @@ namespace ColorPicker
     /// Click → type the shortcut (Escape = cancel, Backspace/Delete = no shortcut).
     /// A modifier (Ctrl, Alt, Shift) is required, except for the F1-F24 keys.
     /// </summary>
-    public partial class HotkeyButton : UserControl
+    [DesignerCategory("Code")]
+    public class HotkeyButton : UserControl
     {
         private const string PromptText = "Tapez le raccourci... (Échap = annuler)";
 
-        private Button btnHotkey;
+        private ModernButton btnHotkey;
         private TextBox txtCapture;
         private bool capturing = false;
         private Keys currentHotkey = Keys.None;
@@ -42,15 +43,16 @@ namespace ColorPicker
 
         private void InitializeComponent()
         {
-            btnHotkey = new Button { Dock = DockStyle.Fill, Text = "Aucun", FlatStyle = FlatStyle.Flat };
+            btnHotkey = new ModernButton { Dock = DockStyle.Fill, Text = "Aucun", Font = Theme.BoldFont };
             txtCapture = new TextBox
             {
                 Dock = DockStyle.Fill,
                 ReadOnly = true,
-                BackColor = Color.LightYellow,
                 BorderStyle = BorderStyle.FixedSingle,
                 Visible = false,
-                ShortcutsEnabled = false
+                ShortcutsEnabled = false,
+                TextAlign = HorizontalAlignment.Center,
+                Font = Theme.BodyFont
             };
             this.Controls.Add(btnHotkey);
             this.Controls.Add(txtCapture);
@@ -60,6 +62,8 @@ namespace ColorPicker
             txtCapture.KeyDown += TxtCapture_KeyDown;
             txtCapture.KeyUp += TxtCapture_KeyUp;
             txtCapture.Leave += (s, e) => CancelCapture();
+
+            ApplyTheme();
         }
 
         /// <summary>
@@ -70,6 +74,14 @@ namespace ColorPicker
         {
             get { return currentHotkey; }
             set { currentHotkey = value; UpdateButtonText(); }
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.Current.Background;
+            txtCapture.BackColor = Theme.Current.Surface;
+            txtCapture.ForeColor = Theme.Current.Accent;
+            btnHotkey.Invalidate();
         }
 
         /// <summary>

@@ -1,12 +1,12 @@
 ﻿; Installateur ColorPicker (Inno Setup 6)
 ; Compilé automatiquement par .github/workflows/release.yml
-; En local : ISCC.exe /DAppVersion=1.3.0 /DFileVersion=1.3.0.0 installer\ColorPicker.iss
+; En local : ISCC.exe /DAppVersion=1.4.0 /DFileVersion=1.4.0.0 installer\ColorPicker.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.4.0"
 #endif
 #ifndef FileVersion
-  #define FileVersion "1.3.0.0"
+  #define FileVersion "1.4.0.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\ColorPicker\bin\Release"

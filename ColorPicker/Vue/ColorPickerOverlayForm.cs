@@ -8,33 +8,48 @@ namespace ColorPicker
     /// <summary>
     /// Full-screen overlay covering every monitor. It displays a frozen screenshot,
     /// a magnifier that follows the mouse and the color under the cursor.
-    ///   - Left click / Enter : pick the color
-    ///   - Arrows (+ Shift)   : move the cursor 1 px (10 px)
-    ///   - Escape / right click : cancel
+    ///   - Left click / Enter / Space : pick the color
+    ///   - Arrows (+ Shift)           : move the cursor 1 px (10 px)
+    ///   - Mouse wheel / + -          : zoom
+    ///   - 1 / 3 / 5                  : sampled area (1 pixel, 3×3 or 5×5 average)
+    ///   - Escape / right click       : cancel
     /// </summary>
     public partial class ColorPickerOverlayForm : Form
     {
-        private const int PixelSize = 10;   // zoom factor of the magnifier
-        private const int GridCells = 13;   // odd number so there is a center pixel
-        private const int LensSize = PixelSize * GridCells;
-        private const int InfoHeight = 26;
+        private const int LensBox = 180;     // size of the magnifier area
+        private const int InfoHeight = 46;
         private const int CursorOffset = 24;
 
         private readonly Bitmap _screenshot;
         private readonly Rectangle _virtualScreen;
-        private readonly Font _infoFont = new Font("Consolas", 9F, FontStyle.Bold);
+        private readonly CopyFormat _format;
+        private readonly Font _infoFont = new Font("Consolas", 10F, FontStyle.Bold);
+        private readonly Font _hintFont = new Font("Segoe UI", 8.25F);
 
         private Point _cursor;          // in client coordinates (= screenshot coordinates)
         private Rectangle _lastLensRect;
 
         public Color SelectedColor { get; private set; } = Color.Empty;
 
-        public ColorPickerOverlayForm(Bitmap screenshot, Rectangle virtualScreen)
+        /// <summary>
+        /// Zoom when the overlay was closed (the user can change it with the wheel)
+        /// </summary>
+        public int PixelSize { get; private set; }
+
+        /// <summary>
+        /// Sampled area when the overlay was closed (1, 3 or 5)
+        /// </summary>
+        public int SampleSize { get; private set; }
+
+        public ColorPickerOverlayForm(Bitmap screenshot, Rectangle virtualScreen, CopyFormat format, int pixelSize, int sampleSize)
         {
             InitializeComponent();
 
             _screenshot = screenshot;
             _virtualScreen = virtualScreen;
+            _format = format;
+            PixelSize = pixelSize;
+            SampleSize = sampleSize;
 
             this.FormBorderStyle = FormBorderStyle.None;
             this.StartPosition = FormStartPosition.Manual;
@@ -45,6 +60,18 @@ namespace ColorPicker
             this.KeyPreview = true;
 
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        }
+
+        /// <summary>
+        /// Number of pixels shown in the magnifier (odd so there is a center pixel)
+        /// </summary>
+        private int GridCells
+        {
+            get
+            {
+                int cells = LensBox / PixelSize;
+                return cells % 2 == 0 ? cells - 1 : cells;
+            }
         }
 
         protected override void OnLoad(EventArgs e)
@@ -85,13 +112,21 @@ namespace ColorPicker
         private void DrawLens(Graphics g)
         {
             Rectangle lens = GetLensRect(_cursor);
-            Rectangle zoomArea = new Rectangle(lens.X, lens.Y, LensSize, LensSize);
-            int half = GridCells / 2;
+            Rectangle box = new Rectangle(lens.X, lens.Y, LensBox, LensBox);
+
+            int cells = GridCells;
+            int half = cells / 2;
+            int zoomSize = cells * PixelSize;
+            Rectangle zoomArea = new Rectangle(
+                box.X + (LensBox - zoomSize) / 2,
+                box.Y + (LensBox - zoomSize) / 2,
+                zoomSize,
+                zoomSize);
+
+            g.FillRectangle(Brushes.Black, box);
 
             // Zoomed pixels (only the part that is inside the screenshot)
-            g.FillRectangle(Brushes.Black, zoomArea);
-
-            Rectangle source = new Rectangle(_cursor.X - half, _cursor.Y - half, GridCells, GridCells);
+            Rectangle source = new Rectangle(_cursor.X - half, _cursor.Y - half, cells, cells);
             Rectangle clipped = Rectangle.Intersect(source, new Rectangle(Point.Empty, _screenshot.Size));
             if (!clipped.IsEmpty)
             {
@@ -107,39 +142,52 @@ namespace ColorPicker
                 g.PixelOffsetMode = PixelOffsetMode.Default;
             }
 
-            // Grid
-            using (var gridPen = new Pen(Color.FromArgb(40, 255, 255, 255)))
+            // Grid (only when the pixels are big enough)
+            if (PixelSize >= 8)
             {
-                for (int i = 1; i < GridCells; i++)
+                using (var gridPen = new Pen(Color.FromArgb(40, 255, 255, 255)))
                 {
-                    int offset = i * PixelSize;
-                    g.DrawLine(gridPen, zoomArea.X + offset, zoomArea.Y, zoomArea.X + offset, zoomArea.Bottom);
-                    g.DrawLine(gridPen, zoomArea.X, zoomArea.Y + offset, zoomArea.Right, zoomArea.Y + offset);
+                    for (int i = 1; i < cells; i++)
+                    {
+                        int offset = i * PixelSize;
+                        g.DrawLine(gridPen, zoomArea.X + offset, zoomArea.Y, zoomArea.X + offset, zoomArea.Bottom);
+                        g.DrawLine(gridPen, zoomArea.X, zoomArea.Y + offset, zoomArea.Right, zoomArea.Y + offset);
+                    }
                 }
             }
 
-            // Center pixel
-            Rectangle center = new Rectangle(zoomArea.X + half * PixelSize, zoomArea.Y + half * PixelSize, PixelSize, PixelSize);
+            // Sampled area around the center pixel
+            int sampleHalf = SampleSize / 2;
+            Rectangle center = new Rectangle(
+                zoomArea.X + (half - sampleHalf) * PixelSize,
+                zoomArea.Y + (half - sampleHalf) * PixelSize,
+                SampleSize * PixelSize,
+                SampleSize * PixelSize);
             g.DrawRectangle(Pens.Black, center.X - 1, center.Y - 1, center.Width + 1, center.Height + 1);
             g.DrawRectangle(Pens.White, center.X, center.Y, center.Width - 1, center.Height - 1);
 
-            // Info bar: swatch + hex + rgb
-            Rectangle info = new Rectangle(lens.X, zoomArea.Bottom, LensSize, InfoHeight);
-            using (var infoBrush = new SolidBrush(Color.FromArgb(235, 30, 30, 30)))
+            // Info bar: swatch + value in the chosen format + zoom / area
+            Rectangle info = new Rectangle(lens.X, box.Bottom, LensBox, InfoHeight);
+            using (var infoBrush = new SolidBrush(Color.FromArgb(240, 28, 29, 32)))
             {
                 g.FillRectangle(infoBrush, info);
             }
 
-            Color color = GetColorAt(_cursor);
-            Rectangle swatch = new Rectangle(info.X + 5, info.Y + 5, InfoHeight - 10, InfoHeight - 10);
+            Color color = GetSampledColor(_cursor);
+            Rectangle swatch = new Rectangle(info.X + 8, info.Y + 8, 30, 30);
             using (var swatchBrush = new SolidBrush(color))
             {
                 g.FillRectangle(swatchBrush, swatch);
             }
             g.DrawRectangle(Pens.White, swatch);
 
-            string text = ColorFormatter.Format(color, CopyFormat.Hex);
-            g.DrawString(text, _infoFont, Brushes.White, swatch.Right + 6, info.Y + 5);
+            string text = ColorFormatter.Format(color, _format);
+            TextRenderer.DrawText(g, text, _infoFont, new Rectangle(swatch.Right + 8, info.Y + 6, info.Right - swatch.Right - 12, 18),
+                Color.White, TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+
+            string hint = "×" + PixelSize + "  ·  " + (SampleSize == 1 ? "1 pixel" : "moyenne " + SampleSize + "×" + SampleSize);
+            TextRenderer.DrawText(g, hint, _hintFont, new Rectangle(swatch.Right + 8, info.Y + 24, info.Right - swatch.Right - 12, 16),
+                Color.FromArgb(170, 170, 175), TextFormatFlags.Left | TextFormatFlags.SingleLine);
 
             // Border
             g.DrawRectangle(Pens.White, lens.X, lens.Y, lens.Width - 1, lens.Height - 1);
@@ -152,7 +200,7 @@ namespace ColorPicker
         /// </summary>
         private Rectangle GetLensRect(Point cursor)
         {
-            Size size = new Size(LensSize, LensSize + InfoHeight);
+            Size size = new Size(LensBox, LensBox + InfoHeight);
 
             Rectangle monitor = Screen.FromPoint(PointToScreen(cursor)).Bounds;
             monitor.Offset(-_virtualScreen.X, -_virtualScreen.Y); // to client coordinates
@@ -167,6 +215,20 @@ namespace ColorPicker
             y = Math.Max(monitor.Top, y);
 
             return new Rectangle(new Point(x, y), size);
+        }
+
+        private void InvalidateLens()
+        {
+            Rectangle newLens = GetLensRect(_cursor);
+            Invalidate(Inflate(_lastLensRect));
+            Invalidate(Inflate(newLens));
+            _lastLensRect = newLens;
+        }
+
+        private static Rectangle Inflate(Rectangle rect)
+        {
+            rect.Inflate(2, 2);
+            return rect;
         }
 
         #endregion
@@ -191,6 +253,12 @@ namespace ColorPicker
             {
                 Cancel();
             }
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            ChangeZoom(e.Delta > 0 ? 1 : -1);
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -223,9 +291,60 @@ namespace ColorPicker
                 case Keys.Down:
                     MoveCursorBy(0, step);
                     return true;
+
+                case Keys.Add:
+                case Keys.Oemplus:
+                    ChangeZoom(1);
+                    return true;
+
+                case Keys.Subtract:
+                case Keys.OemMinus:
+                    ChangeZoom(-1);
+                    return true;
+
+                case Keys.D1:
+                case Keys.NumPad1:
+                    ChangeSampleSize(1);
+                    return true;
+
+                case Keys.D3:
+                case Keys.NumPad3:
+                    ChangeSampleSize(3);
+                    return true;
+
+                case Keys.D5:
+                case Keys.NumPad5:
+                    ChangeSampleSize(5);
+                    return true;
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void ChangeZoom(int direction)
+        {
+            int[] levels = AppSettings.LensZoomLevels;
+            int index = Array.IndexOf(levels, PixelSize);
+            if (index < 0)
+            {
+                index = Array.IndexOf(levels, 10);
+            }
+
+            index = Math.Max(0, Math.Min(levels.Length - 1, index + direction));
+            if (levels[index] != PixelSize)
+            {
+                PixelSize = levels[index];
+                InvalidateLens();
+            }
+        }
+
+        private void ChangeSampleSize(int size)
+        {
+            if (SampleSize != size)
+            {
+                SampleSize = size;
+                InvalidateLens();
+            }
         }
 
         private void MoveCursorBy(int dx, int dy)
@@ -246,23 +365,12 @@ namespace ColorPicker
             }
 
             _cursor = location;
-
-            // Only repaint the old and the new magnifier area
-            Rectangle newLens = GetLensRect(_cursor);
-            Invalidate(Inflate(_lastLensRect));
-            Invalidate(Inflate(newLens));
-            _lastLensRect = newLens;
-        }
-
-        private static Rectangle Inflate(Rectangle rect)
-        {
-            rect.Inflate(2, 2);
-            return rect;
+            InvalidateLens();
         }
 
         private void Pick(Point location)
         {
-            SelectedColor = GetColorAt(location);
+            SelectedColor = GetSampledColor(location);
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
@@ -275,20 +383,39 @@ namespace ColorPicker
 
         #endregion
 
-        private Color GetColorAt(Point location)
+        /// <summary>
+        /// Color under the cursor, averaged over the sampled area
+        /// </summary>
+        private Color GetSampledColor(Point location)
         {
-            if (location.X < 0 || location.Y < 0 || location.X >= _screenshot.Width || location.Y >= _screenshot.Height)
+            int half = SampleSize / 2;
+            long r = 0, g = 0, b = 0;
+            int count = 0;
+
+            for (int y = location.Y - half; y <= location.Y + half; y++)
             {
-                return Color.Black;
+                for (int x = location.X - half; x <= location.X + half; x++)
+                {
+                    if (x < 0 || y < 0 || x >= _screenshot.Width || y >= _screenshot.Height)
+                    {
+                        continue;
+                    }
+
+                    Color c = _screenshot.GetPixel(x, y);
+                    r += c.R;
+                    g += c.G;
+                    b += c.B;
+                    count++;
+                }
             }
 
-            Color c = _screenshot.GetPixel(location.X, location.Y);
-            return Color.FromArgb(255, c.R, c.G, c.B);
+            return ColorMath.Average(r, g, b, count);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             _infoFont.Dispose();
+            _hintFont.Dispose();
             base.OnFormClosed(e);
         }
     }
